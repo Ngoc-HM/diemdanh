@@ -426,6 +426,18 @@ const aiSupport = { allowanceId: "ai", name: "Hỗ trợ AI", mode: "monthly", t
 const pay = (profile, extra) => computePayroll({
   profile: { ...DEFAULT_PAY_PROFILE, ...profile }, config: payConf, overtimeConfig: otConf,
   standardWorkdays: 22, workdays: 0, paidLeaveDays: 0, overtimeMinutes: noOt, allowances: [], ...extra });
+// Lương KPI: chia theo công như lương cơ bản; OT và BH chỉ tính trên lương cơ bản.
+const kpiPay = pay({ baseSalary: 8800000, kpiSalary: 4400000, hasInsurance: true },
+  { workdays: 20, overtimeMinutes: { ...noOt, T: 120 } });
+check("KPI: lương cơ bản 8.800.000 × 20/22 = 8.000.000", kpiPay.earned === 8000000, `(${kpiPay.earned})`);
+check("KPI: 4.400.000 × 20/22 = 4.000.000 (nghỉ là giảm KPI)", kpiPay.kpiEarned === 4000000, `(${kpiPay.kpiEarned})`);
+check("KPI: OT 2 giờ × 150% tính trên lương cơ bản = 150.000", kpiPay.overtimeTotal === 150000, `(${kpiPay.overtimeTotal})`);
+check("KPI: bảo hiểm 10,5% trên lương cơ bản = 924.000", kpiPay.insurance.total === 924000, `(${kpiPay.insurance.total})`);
+check("KPI: tổng = 8tr + 4tr + 150k", kpiPay.gross === 12150000, `(${kpiPay.gross})`);
+const kpiProbation = pay({ baseSalary: 8000000, kpiSalary: 4000000, contractType: "probation", probationPercent: 85 }, { workdays: 22 });
+check("thử việc có KPI: 85% × (8tr + 4tr) = 10.200.000, không cộng KPI riêng",
+  kpiProbation.appliedSalary === 10200000 && kpiProbation.kpiEarned === 0 && kpiProbation.gross === 10200000,
+  `(${kpiProbation.appliedSalary} ${kpiProbation.kpiEarned} ${kpiProbation.gross})`);
 // Dòng 1 file kế toán: CTV, đơn giá 40.000đ/công, 14 công, hỗ trợ AI 300.000, khấu trừ 10%.
 const ctvDaily = pay({ salaryType: "daily", baseSalary: 40000, contractType: "collaborator" },
   { workdays: 14, allowances: [aiSupport] });

@@ -91,6 +91,7 @@ export async function PUT(
       payBasis: body?.payBasis ?? "gross",
       salaryType: body?.salaryType,
       baseSalary: money(body?.baseSalary, "Lương cơ bản")!,
+      kpiSalary: money(body?.kpiSalary, "Lương KPI", true),
       contractType: body?.contractType,
       probationPercent: Number(body?.probationPercent ?? 85),
       probationSalary: money(body?.probationSalary, "Lương thử việc", true),
@@ -132,6 +133,15 @@ export async function PUT(
       profile.probationEndDate = null;
       profile.probationSalary = null;
     }
+    // KPI chỉ áp cho lương tháng đã / sẽ chính thức (có ngày hết thử việc).
+    if (
+      profile.salaryType !== "monthly" ||
+      profile.contractType === "collaborator" ||
+      (profile.contractType === "probation" && !profile.probationEndDate) ||
+      profile.kpiSalary === 0
+    ) {
+      profile.kpiSalary = null;
+    }
     if (profile.insuranceStartDate && !isValidDateKey(profile.insuranceStartDate)) {
       badRequest("Ngày bắt đầu đóng bảo hiểm không hợp lệ");
     }
@@ -166,8 +176,8 @@ export async function PUT(
            ("userId", "salaryType", "baseSalary", "contractType", "probationPercent",
             "gender", "dependents", "taxMode", "hasInsurance", "insuranceSalary",
             "annualLeave", "leaveStartDate", "bankAccount", "bankName", "payBasis",
-            "probationEndDate", "insuranceStartDate", "probationSalary", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, now())
+            "probationEndDate", "insuranceStartDate", "probationSalary", "kpiSalary", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
          ON CONFLICT ("userId") DO UPDATE SET
            "payBasis" = EXCLUDED."payBasis",
            "salaryType" = EXCLUDED."salaryType", "baseSalary" = EXCLUDED."baseSalary",
@@ -175,6 +185,7 @@ export async function PUT(
            "probationPercent" = EXCLUDED."probationPercent",
            "probationEndDate" = EXCLUDED."probationEndDate",
            "probationSalary" = EXCLUDED."probationSalary", "gender" = EXCLUDED."gender",
+           "kpiSalary" = EXCLUDED."kpiSalary",
            "dependents" = EXCLUDED."dependents", "taxMode" = EXCLUDED."taxMode",
            "hasInsurance" = EXCLUDED."hasInsurance",
            "insuranceSalary" = EXCLUDED."insuranceSalary",
@@ -202,6 +213,7 @@ export async function PUT(
           profile.probationEndDate,
           profile.insuranceStartDate,
           profile.probationSalary,
+          profile.kpiSalary,
         ]
       );
       await client.query(`DELETE FROM "EmployeeAllowance" WHERE "userId" = $1`, [userId]);

@@ -30,7 +30,7 @@ export async function getPayrollConfig(): Promise<PayrollConfig> {
 type PayProfileRow = PayProfile & { userId: string };
 
 export const PAY_PROFILE_COLUMNS = `
-  "userId", "payBasis", "salaryType", "baseSalary"::float8 AS "baseSalary", "contractType",
+  "userId", "payBasis", "salaryType", "baseSalary"::float8 AS "baseSalary", "kpiSalary"::float8 AS "kpiSalary", "contractType",
   "probationPercent", "probationSalary"::float8 AS "probationSalary", "probationEndDate", "gender", "dependents", "taxMode", "hasInsurance",
   "insuranceSalary"::float8 AS "insuranceSalary", "insuranceStartDate", "annualLeave", "leaveStartDate",
   "bankAccount", "bankName"

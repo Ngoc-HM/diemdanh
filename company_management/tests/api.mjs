@@ -1588,6 +1588,14 @@ async function main() {
       payBasis: "net", salaryType: "monthly", baseSalary: 15000000, contractType: "official", taxMode: "progressive", hasInsurance: true,
     });
     check("NET có BH mà không nhập lương đóng BH thì chặn", r.status === 400, `(${r.status})`);
+    r = await call(admin, "PUT", `/api/admin/payroll/profile/${employeeId}`, {
+      salaryType: "monthly", baseSalary: 8000000, kpiSalary: 4000000, contractType: "official", taxMode: "flat10",
+    });
+    check("lưu lương KPI khi chính thức", r.status === 200 && r.json.profile?.kpiSalary === 4000000, `(${r.status} ${r.json.profile?.kpiSalary})`);
+    r = await call(admin, "PUT", `/api/admin/payroll/profile/${employeeId}`, {
+      salaryType: "monthly", baseSalary: 8000000, kpiSalary: 4000000, contractType: "collaborator", taxMode: "flat10",
+    });
+    check("CTV không có lương KPI", r.status === 200 && r.json.profile?.kpiSalary === null, `(${r.status} ${r.json.profile?.kpiSalary})`);
     r = await call(admin, "PUT", `/api/admin/payroll/profile/${employeeId}`, { salaryType: "bừa", baseSalary: 1 });
     check("chặn kiểu lương lạ", r.status === 400, `(${r.status})`);
     r = await call(admin, "PUT", `/api/admin/payroll/profile/${employeeId}`, {

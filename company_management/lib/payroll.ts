@@ -55,6 +55,9 @@ export type PayProfile = {
   payBasis: PayBasis;
   salaryType: SalaryType;
   baseSalary: number;
+  /// Lương KPI theo tháng (đ), nhập khi đã chính thức; null = không có. Chia
+  /// theo ngày công như lương cơ bản; không tính vào OT và bảo hiểm.
+  kpiSalary: number | null;
   contractType: ContractType;
   probationPercent: number;
   /// Lương thử việc nhập mức cố định (đ); null = theo `probationPercent`.
@@ -80,6 +83,7 @@ export const DEFAULT_PAY_PROFILE: PayProfile = {
   payBasis: "gross",
   salaryType: "monthly",
   baseSalary: 0,
+  kpiSalary: null,
   contractType: "official",
   probationPercent: 85,
   probationSalary: null,
@@ -412,8 +416,12 @@ export type PayrollResult = {
   paidWorkdays: number;
   dailyRate: number;
   hourlyRate: number;
-  /// Thành tiền theo ngày công.
+  /// Thành tiền theo ngày công (lương cơ bản).
   earned: number;
+  /// Lương KPI theo hồ sơ và phần được hưởng theo ngày công. Bảng lương chốt
+  /// trước khi có KPI không có hai trường này.
+  kpiSalary?: number;
+  kpiEarned?: number;
   allowances: { allowanceId: string; name: string; taxable: boolean; amount: number }[];
   allowanceTotal: number;
   overtime: { code: string; minutes: number; rate: number; amount: number }[];
@@ -443,8 +451,11 @@ export function computePayroll(input: PayrollInput): PayrollResult {
   const { profile, config, overtimeConfig, standardWorkdays } = input;
   const isProbation = profile.contractType === "probation";
   const portion = isProbation ? (input.probationPortion ?? null) : null;
+  const kpiSalary = profile.kpiSalary ?? 0;
+  // Lương thử việc tính trên lương chính thức đầy đủ (cơ bản + KPI).
   const appliedSalary = isProbation
-    ? (profile.probationSalary ?? Math.round((profile.baseSalary * profile.probationPercent) / 100))
+    ? (profile.probationSalary ??
+      Math.round(((profile.baseSalary + kpiSalary) * profile.probationPercent) / 100))
     : profile.baseSalary;
   const paidWorkdays = input.workdays + input.paidLeaveDays;
 
@@ -462,6 +473,11 @@ export function computePayroll(input: PayrollInput): PayrollResult {
       ? dailyRate * probationDays! + fullDailyRate * (paidWorkdays - probationDays!)
       : dailyRate * paidWorkdays
   );
+
+  // KPI chia theo ngày công, chỉ cho phần công đã chính thức (thử việc đã gồm
+  // trong lương thử việc).
+  const officialDays = !isProbation ? paidWorkdays : portion ? paidWorkdays - probationDays! : 0;
+  const kpiEarned = Math.round(dailyOf(kpiSalary) * officialDays);
 
   const ratio = standardWorkdays > 0 ? Math.min(1, paidWorkdays / standardWorkdays) : 0;
   const allowances = input.allowances.map((allowance) => {
@@ -519,7 +535,7 @@ export function computePayroll(input: PayrollInput): PayrollResult {
 
   /// Khấu trừ với một khoản lương chịu thuế cộng thêm (`grossUp`, dùng cho NET).
   const settle = (grossUp: number) => {
-    const gross = earned + grossUp + allowanceTotal + overtimeTotal;
+    const gross = earned + kpiEarned + grossUp + allowanceTotal + overtimeTotal;
     let personalDeduction = 0;
     let dependentDeduction = 0;
     let taxableIncome = 0;
@@ -528,8 +544,8 @@ export function computePayroll(input: PayrollInput): PayrollResult {
       taxableIncome = portion
         ? probationEarned + Math.round((grossUp + taxableAllowances) * probationShare)
         : isProbation
-          ? earned + grossUp + taxableAllowances
-          : earned + grossUp + taxableAllowances + overtimeTotal;
+          ? earned + kpiEarned + grossUp + taxableAllowances
+          : earned + kpiEarned + grossUp + taxableAllowances + overtimeTotal;
       tax =
         taxableIncome >= config.flatTaxThreshold
           ? Math.round((taxableIncome * config.flatTaxRate) / 100)
@@ -540,6 +556,7 @@ export function computePayroll(input: PayrollInput): PayrollResult {
       taxableIncome = Math.max(
         0,
         earned +
+          kpiEarned +
           grossUp +
           taxableAllowances +
           overtimeBase -
@@ -565,7 +582,7 @@ export function computePayroll(input: PayrollInput): PayrollResult {
   let netGrossUp = 0;
   let targetNet: number | null = null;
   if (profile.payBasis === "net") {
-    targetNet = earned + allowanceTotal + overtimeTotal;
+    targetNet = earned + kpiEarned + allowanceTotal + overtimeTotal;
     let low = 0;
     let high = Math.max(1, targetNet) * 2 + insuranceTotal;
     while (low < high) {
@@ -590,6 +607,8 @@ export function computePayroll(input: PayrollInput): PayrollResult {
     dailyRate: Math.round(dailyRate),
     hourlyRate: Math.round(hourlyRate),
     earned,
+    kpiSalary,
+    kpiEarned,
     allowances,
     allowanceTotal,
     overtime,

@@ -62,6 +62,7 @@ type PayrollRow = {
     workdays: number;
     paidLeaveDays: number;
     earned: number;
+    kpiEarned?: number;
     allowanceTotal: number;
     overtimeTotal: number;
     gross: number;
@@ -100,9 +101,10 @@ type ProfileAllowance = {
 /// Form hồ sơ lương: số giữ ở dạng chuỗi để ô nhập trống được.
 type ProfileForm = Omit<
   PayProfile,
-  "baseSalary" | "insuranceSalary" | "probationPercent" | "probationSalary" | "dependents"
+  "baseSalary" | "kpiSalary" | "insuranceSalary" | "probationPercent" | "probationSalary" | "dependents"
 > & {
   baseSalary: string;
+  kpiSalary: string;
   insuranceSalary: string;
   probationPercent: string;
   /// Lương thử việc nhập theo % lương cơ bản hay mức cố định.
@@ -115,8 +117,19 @@ const vnd = (value: number) => value.toLocaleString("vi-VN");
 
 /// Dòng đối chiếu dưới ô lương thử việc: nhập % thì hiện ra số tiền, nhập mức
 /// cố định thì hiện ra % so với lương cơ bản.
+/// Ô lương KPI chỉ có ở lương tháng, khi đã chính thức (hoặc thử việc có
+/// ngày kết thúc: các tháng sau đó là chính thức).
+function hasKpi(form: ProfileForm): boolean {
+  return (
+    form.salaryType === "monthly" &&
+    (form.contractType === "official" ||
+      (form.contractType === "probation" && Boolean(form.probationEndDate)))
+  );
+}
+
 function probationHint(form: ProfileForm): string | undefined {
-  const base = Number(form.baseSalary) || 0;
+  // Thử việc tính trên lương chính thức đầy đủ: cơ bản + KPI.
+  const base = (Number(form.baseSalary) || 0) + (hasKpi(form) ? Number(form.kpiSalary) || 0 : 0);
   if (form.probationMode === "percent") {
     const percent = Number(form.probationPercent);
     if (!base || !Number.isFinite(percent) || percent <= 0) return undefined;
@@ -212,6 +225,7 @@ export default function PayrollPage() {
       setForm({
         ...profile,
         baseSalary: profile.baseSalary ? String(profile.baseSalary) : "",
+        kpiSalary: profile.kpiSalary ? String(profile.kpiSalary) : "",
         insuranceSalary: profile.insuranceSalary !== null ? String(profile.insuranceSalary) : "",
         probationPercent: String(profile.probationPercent),
         probationMode: profile.probationSalary !== null ? "fixed" : "percent",
@@ -239,6 +253,7 @@ export default function PayrollPage() {
         body: JSON.stringify({
           ...form,
           probationSalary: form.probationMode === "fixed" ? form.probationSalary : null,
+          kpiSalary: hasKpi(form) ? form.kpiSalary : null,
           allowances: allowances
             .filter((item) => item.assigned)
             .map((item) => ({ allowanceId: item.id, amount: item.customAmount })),
@@ -389,7 +404,7 @@ export default function PayrollPage() {
         <TableSkeleton rows={6} />
       ) : data && data.rows.length > 0 ? (
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-sm">
+          <table className="w-full min-w-[1180px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left">
                 <th className="px-4 py-3 font-semibold text-slate-900">Nhân viên</th>
@@ -398,6 +413,7 @@ export default function PayrollPage() {
                   Công / {data.standardWorkdays}
                 </th>
                 <th className="px-3 py-3 text-right font-semibold text-slate-900">Thành tiền</th>
+                <th className="px-3 py-3 text-right font-semibold text-slate-900">KPI</th>
                 <th className="px-3 py-3 text-right font-semibold text-slate-900">Hỗ trợ</th>
                 <th className="px-3 py-3 text-right font-semibold text-slate-900">OT</th>
                 <th className="px-3 py-3 text-right font-semibold text-slate-900">Tổng</th>
@@ -443,6 +459,9 @@ export default function PayrollPage() {
                     )}
                   </td>
                   <td className="px-3 py-3 text-right text-slate-700">{vnd(row.payroll.earned)}</td>
+                  <td className="px-3 py-3 text-right text-slate-700">
+                    {row.payroll.kpiEarned ? vnd(row.payroll.kpiEarned) : "—"}
+                  </td>
                   <td className="px-3 py-3 text-right text-slate-700">
                     {row.payroll.allowanceTotal ? vnd(row.payroll.allowanceTotal) : "—"}
                   </td>
@@ -490,7 +509,7 @@ export default function PayrollPage() {
             {totals && (
               <tfoot>
                 <tr className="border-t-2 border-slate-200 bg-slate-50 font-semibold tabular-nums text-slate-900">
-                  <td className="px-4 py-3" colSpan={6}>
+                  <td className="px-4 py-3" colSpan={7}>
                     Tổng cộng {data.rows.length} người
                   </td>
                   <td className="px-3 py-3 text-right">{vnd(totals.gross)}</td>
@@ -569,6 +588,14 @@ export default function PayrollPage() {
                     required
                   />
                 </Field>
+                {hasKpi(form) && (
+                  <Field label={`Lương KPI / tháng (${PAY_BASIS_LABELS[form.payBasis]}, đ)`}>
+                    <MoneyInput
+                      value={form.kpiSalary}
+                      onValueChange={(digits) => set("kpiSalary", digits)}
+                    />
+                  </Field>
+                )}
                 <Field label="Loại hợp đồng" required>
                   <Select
                     value={form.contractType}

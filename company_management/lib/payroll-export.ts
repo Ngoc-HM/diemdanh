@@ -105,6 +105,12 @@ function salarySheet(sheet: PayrollSheet, companyName: string) {
       format: MONEY,
     },
     {
+      label: "Lương KPI",
+      width: 12,
+      value: (row) => row.payroll.kpiSalary || "",
+      format: MONEY,
+    },
+    {
       label: "Lương thử việc",
       width: 13,
       value: (row) =>
@@ -118,6 +124,7 @@ function salarySheet(sheet: PayrollSheet, companyName: string) {
     { label: "Ngày công tháng", width: 8, value: (row) => row.payroll.standardWorkdays, format: "0" },
     { label: "Phút đi muộn", width: 8, value: (row) => row.attendance.lateMinutes ?? sumLateMinutes(Object.values(row.attendance.days)), format: "0" },
     { label: "Thành tiền", width: 13, value: (row) => row.payroll.earned, format: MONEY },
+    { label: "Tiền KPI", width: 12, value: (row) => row.payroll.kpiEarned || "", format: MONEY },
     ...allowanceNames.map((name) => ({
       label: name,
       width: 12,
@@ -353,6 +360,12 @@ function payslipSheet(sheet: PayrollSheet, row: PayrollRow, companyName: string)
         ]
       : []),
     item("Thành tiền theo ngày công", money(p.earned)),
+    ...(p.kpiSalary
+      ? [
+          item("Lương KPI / tháng", money(p.kpiSalary)),
+          item("Tiền KPI theo ngày công", money(p.kpiEarned ?? 0)),
+        ]
+      : []),
     ...p.allowances.map((allowance) => item(allowance.name, money(allowance.amount))),
     ...p.overtime.map((ot) =>
       item(
