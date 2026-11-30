@@ -71,18 +71,15 @@ export function overtimeRate(config: OvertimeConfig, dayType: OvertimeDayType): 
   return config.weekdayRate;
 }
 
-/// Ngày lễ ưu tiên hơn ngày nghỉ tuần (lễ rơi vào CN vẫn là T2).
-/// `swap`: ngày đã hoán đổi — "off" (nghỉ bù) tính như ngày nghỉ tuần,
-/// "work" (làm bù) tính như ngày thường.
+/// Ngày lễ ưu tiên hơn ngày nghỉ tuần (lễ rơi vào CN vẫn là T2). Hệ số theo
+/// thứ trong tuần, không theo hoán đổi kèm ngày lễ: T7 làm bù vẫn là T1, T2
+/// nghỉ bù vẫn là T.
 export function overtimeDayType(
   weekday: number,
   weeklyOffDays: readonly number[],
-  isHoliday: boolean,
-  swap: "off" | "work" | null = null
+  isHoliday: boolean
 ): OvertimeDayType {
   if (isHoliday) return "holiday";
-  if (swap === "work") return "weekday";
-  if (swap === "off") return "weekly_off";
   if (weeklyOffDays.includes(weekday)) return "weekly_off";
   return "weekday";
 }

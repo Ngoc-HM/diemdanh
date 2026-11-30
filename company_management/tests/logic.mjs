@@ -393,8 +393,8 @@ check("lịch full-time: bỏ T2 23/11, thêm T7 28/11", !novSwapped.includes("2
 check("hoán đổi cùng tháng: công chuẩn không đổi", standardWorkdays("2026-11", [0, 6], swaps) === standardWorkdays("2026-11", [0, 6]));
 check("hoán đổi khác tháng: tháng có ngày nghỉ bù bớt 1 công",
   standardWorkdays("2026-11", [0, 6], { off: new Set(["2026-11-30"]), work: new Set(["2026-12-05"]) }) === standardWorkdays("2026-11", [0, 6]) - 1);
-check("OT ngày làm bù T7 = T (ngày thường)", overtimeDayType(6, [0, 6], false, "work") === "weekday");
-check("OT ngày nghỉ bù T2 = T1", overtimeDayType(1, [0, 6], false, "off") === "weekly_off");
+check("OT hệ số theo thứ, không theo hoán đổi: T7 làm bù vẫn T1", overtimeDayType(6, [0, 6], false) === "weekly_off");
+check("OT hệ số theo thứ: T2 nghỉ bù vẫn T", overtimeDayType(1, [0, 6], false) === "weekday");
 
 console.log("\n== làm thêm giờ (OT) ==");
 check("thứ 3 thường = T (weekday)", overtimeDayType(2, [0, 6], false) === "weekday");
