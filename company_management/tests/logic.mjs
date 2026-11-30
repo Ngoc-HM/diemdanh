@@ -188,6 +188,13 @@ const late = day([{ type: "in", at: at("2026-09-01", "08:30"), withinRadius: tru
                   { type: "out", at: at("2026-09-01", "17:30"), withinRadius: true }]);
 check("muộn 30 phút = late", late.status === "late", `(${late.status})`);
 check("tính đúng 25 phút muộn (30 - 5 châm chước)", late.lateMinutes === 25, `(${late.lateMinutes})`);
+const caGrace = { ...ca, lateGraceMinutes: 15 };
+const inGrace = evaluateDay({ scheduled: [caGrace], punches: [{ type: "in", at: at("2026-09-01", "08:14"), withinRadius: true },
+  { type: "out", at: at("2026-09-01", "17:14"), withinRadius: true }] });
+check("ca cho muộn 15 phút: vào trễ 14 phút vẫn đúng giờ", inGrace.status === "passed" && inGrace.lateMinutes === 0, `(${inGrace.status} ${inGrace.lateMinutes})`);
+const overGrace = evaluateDay({ scheduled: [caGrace], punches: [{ type: "in", at: at("2026-09-01", "08:20"), withinRadius: true },
+  { type: "out", at: at("2026-09-01", "17:20"), withinRadius: true }] });
+check("ca cho muộn 15 phút: vào trễ 20 phút = muộn 5 phút", overGrace.status === "late" && overGrace.lateMinutes === 5, `(${overGrace.status} ${overGrace.lateMinutes})`);
 check("phút muộn có dấu: muộn 25 = +25", late.arrivalMinutes === 25, `(${late.arrivalMinutes})`);
 const early = day([{ type: "in", at: at("2026-09-01", "07:49"), withinRadius: true },
                    { type: "out", at: at("2026-09-01", "17:00"), withinRadius: true }]);

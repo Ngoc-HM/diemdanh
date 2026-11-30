@@ -113,7 +113,7 @@ export function leaveDaysOf(
 
 const SESSION_COLUMNS = `
   "id", "code", "name", "workStart", "workEnd",
-  "minHours", "workdayValue", "isDefaultFull", "isActive", "sortOrder"
+  "minHours", "lateGraceMinutes", "workdayValue", "isDefaultFull", "isActive", "sortOrder"
 `;
 
 export async function getActiveSessionRules(): Promise<WorkSessionRow[]> {

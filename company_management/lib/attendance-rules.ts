@@ -16,6 +16,8 @@ export type SessionRule = {
   workStart: string;
   workEnd: string;
   minHours: number;
+  /// Số phút được phép đi muộn; thiếu (dữ liệu cũ) thì dùng LATE_GRACE_MINUTES.
+  lateGraceMinutes?: number;
   /// Số công của ca: 1 = một ngày (x), 0,5 = nửa ngày (x/2), 0 = không tính.
   workdayValue: number;
   sortOrder: number;
@@ -428,11 +430,11 @@ function evaluateDayByPunches(input: Parameters<typeof evaluateDay>[0]): DayEval
     ...scheduled.map((rule) => parseTimeToMinutes(rule.workEnd))
   );
 
+  // Phút được phép đi muộn theo ca bắt đầu sớm nhất trong ngày.
+  const firstRule = scheduled.find((rule) => parseTimeToMinutes(rule.workStart) === earliestStart);
+  const lateGrace = firstRule?.lateGraceMinutes ?? LATE_GRACE_MINUTES;
   const lateMinutes = paired.firstIn
-    ? Math.max(
-        0,
-        minutesOfDayVN(paired.firstIn) - earliestStart - LATE_GRACE_MINUTES
-      )
+    ? Math.max(0, minutesOfDayVN(paired.firstIn) - earliestStart - lateGrace)
     : 0;
   const earlyLeaveMinutes = paired.lastOut
     ? Math.max(0, latestEnd - minutesOfDayVN(paired.lastOut))

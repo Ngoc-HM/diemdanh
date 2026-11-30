@@ -34,7 +34,7 @@ export async function PUT(
            "code" = $2, "name" = $3,
            "workStart" = $4, "workEnd" = $5, "minHours" = $6, "sortOrder" = $7,
            "isActive" = $8, "isDefaultFull" = $9, "workdayValue" = $10,
-           "updatedAt" = now()
+           "lateGraceMinutes" = $11, "updatedAt" = now()
          WHERE "id" = $1 RETURNING *`,
         [
           id,
@@ -47,6 +47,7 @@ export async function PUT(
           session.isActive,
           session.isDefaultFull,
           session.workdayValue,
+          session.lateGraceMinutes,
         ]
       );
       return result.rows[0] ?? null;

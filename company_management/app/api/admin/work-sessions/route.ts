@@ -72,8 +72,8 @@ export async function POST(req: Request) {
       const result = await client.query<WorkSessionRow>(
         `INSERT INTO "WorkSession"
            ("code", "name", "workStart", "workEnd",
-            "minHours", "workdayValue", "sortOrder", "isActive", "isDefaultFull")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+            "minHours", "workdayValue", "sortOrder", "isActive", "isDefaultFull", "lateGraceMinutes")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
         [
           session.code,
           session.name,
@@ -84,6 +84,7 @@ export async function POST(req: Request) {
           session.sortOrder,
           session.isActive,
           session.isDefaultFull,
+          session.lateGraceMinutes,
         ]
       );
       return result.rows[0];

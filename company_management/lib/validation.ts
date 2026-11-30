@@ -22,6 +22,8 @@ export type NormalizedSession = {
   workStart: string;
   workEnd: string;
   minHours: number;
+  /// Số phút được phép đi muộn (0–240).
+  lateGraceMinutes: number;
   /// Số công của ca: 1 = một ngày (x), 0,5 = nửa ngày (x/2), 0 = không tính công.
   workdayValue: number;
   sortOrder: number;
@@ -36,6 +38,10 @@ export function normalizeSession(body: Record<string, unknown>): NormalizedSessi
     workStart: String(body.workStart || ""),
     workEnd: String(body.workEnd || ""),
     minHours: Number(body.minHours),
+    lateGraceMinutes:
+      body.lateGraceMinutes === undefined || body.lateGraceMinutes === ""
+        ? 5
+        : Number(body.lateGraceMinutes),
     workdayValue:
       body.workdayValue === undefined || body.workdayValue === ""
         ? 1
@@ -63,6 +69,13 @@ export function validateSession(session: NormalizedSession): string | null {
     session.minHours > 24
   ) {
     return "Số giờ tối thiểu phải trong khoảng 0–24";
+  }
+  if (
+    !Number.isInteger(session.lateGraceMinutes) ||
+    session.lateGraceMinutes < 0 ||
+    session.lateGraceMinutes > 240
+  ) {
+    return "Phút được phép đi muộn phải là số nguyên 0–240";
   }
   if (
     !Number.isFinite(session.workdayValue) ||

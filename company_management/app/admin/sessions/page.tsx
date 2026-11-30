@@ -24,6 +24,7 @@ type WorkSession = {
   workStart: string;
   workEnd: string;
   minHours: number;
+  lateGraceMinutes: number;
   /// Số công: 1 = một ngày (x), 0,5 = nửa ngày (x/2), 0 = không tính công.
   workdayValue: number;
   sortOrder: number;
@@ -37,6 +38,7 @@ const EMPTY_FORM = {
   workStart: "08:30",
   workEnd: "17:30",
   minHours: "7",
+  lateGraceMinutes: "5",
   workdayValue: "1",
   sortOrder: "1",
   isActive: true,
@@ -165,6 +167,7 @@ export default function SessionsPage() {
       workStart: session.workStart,
       workEnd: session.workEnd,
       minHours: String(session.minHours),
+      lateGraceMinutes: String(session.lateGraceMinutes ?? 5),
       workdayValue: String(session.workdayValue),
       sortOrder: String(session.sortOrder),
       isActive: session.isActive,
@@ -319,6 +322,7 @@ export default function SessionsPage() {
                 <th className="px-4 py-3 font-semibold text-slate-900">Tên ca</th>
                 <th className="px-4 py-3 font-semibold text-slate-900">Giờ làm</th>
                 <th className="px-4 py-3 font-semibold text-slate-900">Tối thiểu</th>
+                <th className="px-4 py-3 font-semibold text-slate-900">Muộn tối đa</th>
                 <th className="px-4 py-3 font-semibold text-slate-900">Số công</th>
                 <th className="px-4 py-3 font-semibold text-slate-900">Trạng thái</th>
                 <th className="w-32 px-4 py-3" />
@@ -337,6 +341,7 @@ export default function SessionsPage() {
                     {session.workStart}–{session.workEnd}
                   </td>
                   <td className="px-4 py-3 text-slate-700">{session.minHours}h</td>
+                  <td className="px-4 py-3 text-slate-700">{session.lateGraceMinutes ?? 5} phút</td>
                   <td className="px-4 py-3 tabular-nums text-slate-700">
                     {session.workdayValue > 0 ? (
                       formatWorkdays(session.workdayValue)
@@ -423,11 +428,7 @@ export default function SessionsPage() {
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="Giờ vào ca"
-              required
-              hint="Vào muộn quá 5 phút bị tính đi muộn"
-            >
+            <Field label="Giờ vào ca" required>
               <Input
                 type="time"
                 value={form.workStart}
@@ -448,6 +449,18 @@ export default function SessionsPage() {
               />
             </Field>
           </div>
+
+          <Field label="Được đi muộn tối đa (phút)" required>
+            <Input
+              type="number"
+              step="1"
+              min="0"
+              max="240"
+              value={form.lateGraceMinutes}
+              onChange={(event) => setForm({ ...form, lateGraceMinutes: event.target.value })}
+              required
+            />
+          </Field>
 
           <Field
             label="Số giờ tối thiểu để tính đủ công"
