@@ -1,0 +1,5 @@
+# Cập nhật bản ghi A trên Cloudflare theo IP LAN máy chủ (scripts/ddns.sh).
+FROM alpine:3.20
+RUN apk add --no-cache curl jq iproute2-minimal
+COPY scripts/ddns.sh /ddns.sh
+CMD ["sh", "/ddns.sh"]

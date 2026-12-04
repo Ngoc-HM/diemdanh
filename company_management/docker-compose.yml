@@ -77,6 +77,18 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Giữ tên miền APP_DOMAIN trỏ đúng IP LAN máy chủ khi router đổi IP
+  # (scripts/ddns.sh). Đi cùng proxy vì chỉ cần khi có APP_DOMAIN.
+  ddns:
+    profiles: ["proxy"]
+    build:
+      context: .
+      dockerfile: Dockerfile.ddns
+    network_mode: host
+    env_file: .env
+    restart: unless-stopped
+    logging: *logging
+
   # Máy quét wifi văn phòng cho chấm công tự động (scripts/wifi-scan.sh). Dùng
   # mạng của máy chủ để thấy bảng ARP; ghi vào Postgres qua cổng DB_PORT mở trên
   # 127.0.0.1. Bật bằng COMPOSE_PROFILES="proxy,wifi"; dải quét đặt ở SCAN_SUBNET.
